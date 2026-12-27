@@ -1,0 +1,147 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CREATOR
+  RESPONDENT
+}
+
+enum SurveyStatus {
+  DRAFT
+  ACTIVE
+  CLOSED
+}
+
+enum QuestionType {
+  MULTIPLE_CHOICE // many options may be selected
+  RADIO // exactly one option
+  TEXT
+  LINEAR_SCALE // options: { min, max, minLabel, maxLabel }
+}
+
+model User {
+  id             String   @id @default(cuid())
+  name           String
+  email          String   @unique
+  passwordHash   String
+  sessionVersion Int      @default(0)
+  role           Role     @default(RESPONDENT)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  surveys     Survey[]
+  responses   Response[]
+  resetTokens PasswordResetToken[]
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  userId    String?
+  name      String
+  email     String
+  message   String
+  createdAt DateTime @default(now())
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Survey {
+  id            String       @id @default(cuid())
+  creatorId     String
+  title         String
+  description   String?
+  status        SurveyStatus @default(DRAFT)
+  shareableLink String       @unique @default(cuid()) // public slug used in /survey/[slug]
+  requireLogin  Boolean      @default(false) // only signed-in accounts may respond (one response each)
+  startCount    Int          @default(0) // times a respondent began the survey
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  creator           User                       @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  questions         Question[]
+  responses         Response[]
+  anonymousReceipts AnonymousResponseReceipt[]
+
+  @@index([creatorId, status])
+}
+
+model AnonymousResponseReceipt {
+  id          String   @id @default(cuid())
+  surveyId    String
+  receiptHash String   @unique
+  createdAt   DateTime @default(now())
+
+  survey Survey @relation(fields: [surveyId], references: [id], onDelete: Cascade)
+
+  @@index([surveyId])
+}
+
+model Question {
+  id       String       @id @default(cuid())
+  surveyId String
+  type     QuestionType
+  text     String
+  order    Int
+  required Boolean      @default(true)
+  options  Json?
+
+  survey  Survey   @relation(fields: [surveyId], references: [id], onDelete: Cascade)
+  answers Answer[]
+
+  @@unique([surveyId, order])
+}
+
+model Response {
+  id           String   @id @default(cuid())
+  surveyId     String
+  respondentId String?
+  createdAt    DateTime @default(now())
+
+  survey     Survey   @relation(fields: [surveyId], references: [id], onDelete: Cascade)
+  respondent User?    @relation(fields: [respondentId], references: [id], onDelete: SetNull)
+  answers    Answer[]
+
+  @@unique([surveyId, respondentId]) // one response per registered user; NULLs (anonymous) are unrestricted
+  @@index([surveyId, createdAt])
+  @@index([respondentId])
+}
+
+model Answer {
+  id          String  @id @default(cuid())
+  responseId  String
+  questionId  String
+  answerText  String?
+  answerValue Json?
+
+  response Response @relation(fields: [responseId], references: [id], onDelete: Cascade)
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([responseId, questionId])
+  @@index([questionId])
+}
+
+// Shared fixed-window rate limiter state (works across multiple app instances)
+model RateLimit {
+  key     String   @id
+  count   Int
+  resetAt DateTime
+
+  @@index([resetAt])
+}

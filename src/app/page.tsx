@@ -1,101 +1,72 @@
+import Link from "next/link";
 import Image from "next/image";
+import { BarChart3, Users, QrCode, Share2 } from "lucide-react";
+import { getServerSession } from "next-auth";
+import { LanguageSelect } from "@/components/language-select";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { buttonVariants } from "@/components/ui/button";
+import { authOptions } from "@/lib/auth";
+import { cn } from "@/lib/utils";
+import { getT } from "@/lib/i18n/server";
 
-export default function Home() {
+export default async function Home() {
+  const { t } = await getT();
+  const FEATURES = [
+    { icon: Share2, title: t("Share anywhere"), text: t("Unique links, QR codes and email invitations for every survey.") },
+    { icon: BarChart3, title: t("Instant analytics"), text: t("Response counts, completion rates and one-click CSV export.") },
+    { icon: Users, title: t("Built for your audience"), text: t("Students, founders and researchers can gather structured feedback from customers, peers and communities.") },
+    { icon: QrCode, title: t("Distraction-free"), text: t("A clean step-by-step experience that works on any device.") },
+  ];
+  const session = await getServerSession(authOptions);
   return (
-    <div className="grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20 font-[family-name:var(--font-geist-sans)]">
-      <main className="flex flex-col gap-8 row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="https://nextjs.org/icons/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="list-inside list-decimal text-sm text-center sm:text-left font-[family-name:var(--font-geist-mono)]">
-          <li className="mb-2">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] px-1 py-0.5 rounded font-semibold">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li>Save and see your changes instantly.</li>
-        </ol>
-
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="https://nextjs.org/icons/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:min-w-44"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
-        </div>
+    <div className="min-h-screen">
+      <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
+        <span className="flex items-center gap-2 font-semibold text-primary">
+          <span aria-hidden className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-[#092d63]">
+            <Image src="/Logo/688152232_122133523731049789_7352197572083966313_n.jpg" alt="" fill sizes="48px" className="object-contain p-1" />
+          </span>
+          <span>Liberty Service Hub Survey</span>
+        </span>
+        <nav aria-label={t("Main")} className="flex items-center gap-2">
+          <LanguageSelect className="hidden sm:block" />
+          <ThemeToggle />
+          {session ? (
+            <Link href="/dashboard" className={buttonVariants()}>{t("Go to dashboard")}</Link>
+          ) : (
+            <>
+              <Link href="/login" className={cn(buttonVariants({ variant: "ghost" }))}>{t("Log in")}</Link>
+              <Link href="/register" className={buttonVariants()}>{t("Get started")}</Link>
+            </>
+          )}
+        </nav>
+      </header>
+      <main id="main">
+        <section className="auth-bg text-white">
+          <div className="mx-auto max-w-6xl px-4 py-20 sm:py-28">
+            <h1 className="max-w-2xl text-4xl font-extrabold tracking-tight sm:text-5xl">{t("Professional surveys for students and entrepreneurs.")}</h1>
+            <p className="mt-4 max-w-xl text-lg text-white/85">
+              {t("Students, businesses, entrepreneurs and researchers use Liberty Service Hub Survey to ask better questions and hear from their customers.")}
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link href="/register" className="rounded-md bg-teal-400 px-6 py-3 font-semibold text-slate-900 hover:bg-teal-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">{t("Create your first survey")}</Link>
+              <Link href="/login" className="rounded-md border border-white/60 px-6 py-3 font-semibold hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">{t("Log in")}</Link>
+            </div>
+          </div>
+        </section>
+        <section aria-labelledby="features" className="mx-auto max-w-6xl px-4 py-16">
+          <h2 id="features" className="mb-8 text-2xl font-semibold">{t("Everything you need to gather input")}</h2>
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {FEATURES.map(({ icon: Icon, title, text }) => (
+              <li key={title} className="rounded-lg border bg-card p-5">
+                <Icon className="mb-3 h-6 w-6 text-primary" aria-hidden />
+                <h3 className="font-semibold">{title}</h3>
+                <p className="mt-1 text-sm text-muted-foreground">{text}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
       </main>
-      <footer className="row-start-3 flex gap-6 flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="https://nextjs.org/icons/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="https://nextjs.org/icons/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="https://nextjs.org/icons/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+      <footer className="border-t py-6 text-center text-sm text-muted-foreground">© {new Date().getFullYear()} Liberty Service Hub</footer>
     </div>
   );
 }
